@@ -49,7 +49,9 @@ fun PinAliveNavHost(
             val vm: ProofViewModel = viewModel(factory = ProofViewModel.factory(app))
             androidx.compose.runtime.LaunchedEffect(pkg) { vm.load(pkg) }
             val proof by vm.proof.collectAsStateWithLifecycle()
-            proof?.let { ProofScreen(it) }
+            proof?.let {
+                ProofScreen(it, onUnprotect = { vm.unprotect(pkg) { navController.popBackStack() } })
+            }
         }
         composable(Routes.PICKER) {
             val vm: AppPickerViewModel = viewModel(factory = AppPickerViewModel.factory(app))

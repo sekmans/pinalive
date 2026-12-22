@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pinalive — Keep your apps alive on MIUI / HyperOS</title>
+<meta name="description" content="Stop Xiaomi MIUI/HyperOS from killing apps and delaying notifications. pinalive pins apps to active with Shizuku (no root) and verifies every change with readback.">
+<meta property="og:title" content="pinalive — fix delayed notifications & background app killing on Xiaomi">
+<meta property="og:description" content="No root. Shizuku-powered. Verified with real system readback.">
+<style>
+  :root{--ink:#0E1512;--panel:#17201C;--line:#2A352F;--hi:#E8EFE9;--lo:#7E8C84;--green:#38E08A;--ok:#4FB477;--warn:#E0A32E}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--ink);color:var(--hi);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  main{max-width:760px;margin:0 auto;padding:56px 20px 80px}
+  .wm{font-size:40px;font-weight:800;letter-spacing:-.03em}
+  .wm .al{color:var(--green)}
+  .tag{color:var(--lo);font-size:18px;margin:10px 0 28px;max-width:52ch}
+  .cta{display:inline-block;background:var(--green);color:var(--ink);font-weight:800;padding:12px 22px;border-radius:3px;text-decoration:none;margin-right:10px}
+  .cta.ghost{background:transparent;color:var(--green);border:1.5px solid var(--green)}
+  h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--lo);margin:44px 0 14px;border-bottom:1px solid var(--line);padding-bottom:8px}
+  p{font-size:16px;margin-bottom:12px}
+  .row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+  .row .g{font-family:ui-monospace,Menlo,monospace;color:var(--green);flex:none;font-weight:700}
+  .row:last-child{border-bottom:0}
+  .demo{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;margin:16px 0}
+  .demo .bad{color:var(--warn)}.demo .good{color:var(--ok)}.demo .ar{color:var(--green)}
+  .honest{background:var(--panel);border:1px solid color-mix(in srgb,var(--warn) 40%,var(--line));border-radius:8px;padding:16px;color:var(--lo);font-size:14.5px}
+  a{color:var(--green)}
+  footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:var(--lo);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <div class="wm">pin<span class="al">alive</span></div>
+  <p class="tag">Xiaomi MIUI / HyperOS uygulamalarını arka planda öldürmesini durdurur. Aramalar çalar, bildirimler gecikmez — <strong>root gerekmez</strong>, Shizuku ile, her değişiklik gerçek sistem çıktısıyla doğrulanır.</p>
+  <a class="cta" href="https://github.com/sekmans/pinalive/releases">İndir (GitHub)</a>
+  <a class="cta ghost" href="https://github.com/sekmans/pinalive">Kaynak kod</a>
+
+  <h2>Sorun</h2>
+  <p>HyperOS "Kısıtlama yok" ve "Otomatik başlat" açık olsa bile Android'in App Standby Bucket katmanı uygulamayı <span style="color:var(--warn)">RARE (40)</span> seviyesine çeker → WhatsApp araması kaçar, bildirim geç gelir, kurye/iş bildirimi düşer.</p>
+
+  <h2>Çözüm — ölç, sabitle, doğrula</h2>
+  <div class="demo">WhatsApp &nbsp; <span class="bad">RARE·40</span> &nbsp;<span class="ar">──▶</span>&nbsp; <span class="good">ACTIVE·5</span> &nbsp; ✓ readback</div>
+  <div class="row"><span class="g">pin</span><div>Uygulamayı active bucket'a sabitler + Doze whitelist + autostart.</div></div>
+  <div class="row"><span class="g">watch</span><div>Telefon geri bozarsa watchdog sürekli yeniden uygular.</div></div>
+  <div class="row"><span class="g">verify</span><div>Her komuttan sonra gerçek durumu okur — çalışmadıysa yalan söylemez.</div></div>
+
+  <h2>Dürüst sınırlar</h2>
+  <div class="honest">
+    • Root'suz Shizuku her yeniden başlatmada durur → tek dokunuşla geri açılır (uygulama hatırlatır).<br>
+    • Arka plan ölümü + bildirim gecikmesini hedefler. WhatsApp arama-ekranı gibi ayrı arayüz hatalarını çözmez.<br>
+    • Sistem engelini kaldırır; bir bildirimin teslimi uygulamanın kendi sunucusuna da bağlıdır.
+  </div>
+
+  <footer>
+    <a href="/privacy.html">Gizlilik Politikası</a> · <a href="https://github.com/sekmans/pinalive">GitHub</a> · info@pwreurope.eu
+  </footer>
+</main>
+</body>
+</html>

@@ -46,6 +46,27 @@ fun AppPickerScreen(
         }
 
         LazyColumn(Modifier.weight(1f)) {
+            item {
+                Text(
+                    "HAZIR PROFİLLER",
+                    color = colors.textLo,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(vertical = 6.dp),
+                )
+            }
+            items(com.pinalive.domain.Profiles.all, key = { it.id }) { profile ->
+                ProfileRow(profile) {
+                    viewModel.applyProfile(profile, onNeedsShizuku, onNeedsPro)
+                }
+            }
+            item {
+                Text(
+                    "TÜM UYGULAMALAR",
+                    color = colors.textLo,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(top = 16.dp, bottom = 6.dp),
+                )
+            }
             items(state.apps, key = { it.packageName }) { app ->
                 AppPickerRow(
                     app = app,
@@ -54,6 +75,22 @@ fun AppPickerScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ProfileRow(profile: com.pinalive.domain.Profile, onApply: () -> Unit) {
+    val colors = LocalPinColors.current
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(profile.title, style = MaterialTheme.typography.titleMedium)
+            Text(profile.description, color = colors.textLo, style = MaterialTheme.typography.bodyMedium)
+        }
+        OutlinedButton(onClick = onApply) { Text("Uygula") }
     }
 }
 

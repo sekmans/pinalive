@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gizlilik Politikası — pinalive</title>
+<meta name="description" content="pinalive gizlilik politikası: hangi veriler işlenir, hangileri işlenmez. KVKK/GDPR.">
+<style>
+  :root{--ink:#0E1512;--panel:#17201C;--line:#2A352F;--hi:#E8EFE9;--lo:#7E8C84;--green:#38E08A}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--ink);color:var(--hi);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.65;padding:48px 20px 80px}
+  main{max-width:720px;margin:0 auto}
+  h1{font-size:28px;letter-spacing:-.02em;margin-bottom:6px}
+  .meta{color:var(--lo);font-size:14px;margin-bottom:32px}
+  h2{font-size:18px;margin:28px 0 10px;color:var(--green)}
+  p,li{color:var(--hi);font-size:15px;margin-bottom:10px}
+  ul{padding-left:22px}
+  a{color:var(--green)}
+  .lo{color:var(--lo)}
+  code{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--lo)}
+  footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:var(--lo);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Gizlilik Politikası</h1>
+  <p class="meta">pinalive · Son güncelleme: Aralık 2026</p>
+
+  <p>pinalive, uygulamalarını MIUI/HyperOS'un arka plan kısıtlamalarından koruyan bir araçtır. Gizliliğe saygı temel ilkemizdir: mümkün olan en az veriyi işleriz ve kişisel verini satmayız/paylaşmayız.</p>
+
+  <h2>İşlenen veriler</h2>
+  <ul>
+    <li><strong>Lisans doğrulama (yalnızca Pro):</strong> Pro anahtarını girersen, anahtar ve bir cihaz tanımlayıcı (<code>ANDROID_ID</code>) lisansı doğrulamak için sunucumuza (Cloudflare) gönderilir. Bu, tek lisansın tek cihaza bağlı kalmasını sağlar.</li>
+    <li><strong>Çökme raporları:</strong> Uygulama çökerse teknik hata bilgisi (cihaz modeli, Android sürümü, hata izi) iyileştirme için gönderilebilir. Bu raporlar <strong>kişisel veri içermez</strong>.</li>
+  </ul>
+
+  <h2>İşlenmeyen / cihazdan çıkmayan veriler</h2>
+  <ul>
+    <li>Kurulu uygulama listen ve koruduğun uygulamalar <strong>yalnızca cihazında</strong> işlenir, sunucuya gönderilmez.</li>
+    <li>Kişiler, konum, mesaj/arama içeriği, medya — hiçbiri okunmaz veya toplanmaz.</li>
+    <li>Reklam yok, üçüncü taraf izleme (tracker) yok.</li>
+  </ul>
+
+  <h2>İzinler neden gerekli</h2>
+  <ul>
+    <li><code>QUERY_ALL_PACKAGES</code>: Korunacak uygulamaları listeleyebilmek için. Liste cihazda kalır.</li>
+    <li>Bildirim izni: Koruma durumu ve Shizuku bağlantısı hakkında bilgilendirmek için.</li>
+    <li>Shizuku: Uygulamalarını root olmadan korumak için gereken sistem erişimini sağlar.</li>
+  </ul>
+
+  <h2>Üçüncü taraf hizmetler</h2>
+  <p>Altyapı için Cloudflare (lisans doğrulama, çökme raporu barındırma) ve Pro satın alımları için ödeme sağlayıcısı (ör. Gumroad/Lemon Squeezy) kullanılır. Bu hizmetler kendi gizlilik politikalarına tabidir.</p>
+
+  <h2>Haklarının (KVKK / GDPR)</h2>
+  <p>Verilerine erişme, düzeltme ve silinmesini isteme hakkın vardır. Lisans verisinin silinmesi için <a href="mailto:info@pwreurope.eu">info@pwreurope.eu</a> adresine yazabilirsin.</p>
+
+  <h2>Çocukların gizliliği</h2>
+  <p>pinalive 13 yaş altına yönelik değildir ve bilerek bu yaş grubundan veri toplamaz.</p>
+
+  <footer>Sorular için: <a href="mailto:info@pwreurope.eu">info@pwreurope.eu</a> · <a href="/">pinalive ana sayfa</a></footer>
+</main>
+</body>
+</html>

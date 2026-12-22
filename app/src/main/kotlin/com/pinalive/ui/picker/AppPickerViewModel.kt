@@ -84,6 +84,40 @@ class AppPickerViewModel(
         }
     }
 
+    /** Hazır profili uygula: profildeki KURULU paketleri korumaya al (limit kontrollü). */
+    fun applyProfile(
+        profile: com.pinalive.domain.Profile,
+        onNeedsShizuku: () -> Unit,
+        onNeedsPro: () -> Unit = {},
+    ) {
+        if (!app.shizukuManager.hasPermission()) {
+            onNeedsShizuku()
+            return
+        }
+        viewModelScope.launch {
+            val installed = _state.value.apps.associateBy { it.packageName }
+            val targets = profile.packages.mapNotNull { installed[it] }
+            if (targets.isEmpty()) return@launch
+
+            val pro = licenseStore.isPro.first()
+            var protectedSet = _state.value.protectedPackages
+            for (target in targets) {
+                if (target.packageName in protectedSet) continue
+                if (!pro && protectedSet.size >= LicenseStore.FREE_APP_LIMIT) {
+                    onNeedsPro()
+                    break
+                }
+                val before = gateway.readStandbyBucket(target.packageName)
+                repo.add(target.packageName, target.label, now(), firstBucketCode = before.code)
+                gateway.protect(target.packageName)
+                repo.markHealthy(target.packageName, now())
+                protectedSet = protectedSet + target.packageName
+            }
+            WatchdogService.start(app)
+            _state.value = _state.value.copy(protectedPackages = protectedSet)
+        }
+    }
+
     companion object {
         fun factory(app: PinAliveApp): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")

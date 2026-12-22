@@ -22,7 +22,7 @@ import com.pinalive.ui.theme.MonoReadback
  * İmza hamle: durum farkı `RARE 40 → ACTIVE 5` net gösterilir.
  */
 @Composable
-fun ProofScreen(proof: ProtectionProof) {
+fun ProofScreen(proof: ProtectionProof, onUnprotect: () -> Unit = {}) {
     val colors = LocalPinColors.current
     Column(
         Modifier.fillMaxSize().padding(20.dp),
@@ -67,6 +67,10 @@ fun ProofScreen(proof: ProtectionProof) {
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = 8.dp),
         )
+
+        androidx.compose.material3.TextButton(onClick = onUnprotect) {
+            Text("Korumayı kaldır", color = colors.critDead)
+        }
     }
 }
 

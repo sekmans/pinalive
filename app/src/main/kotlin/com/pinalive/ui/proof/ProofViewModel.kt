@@ -22,6 +22,15 @@ class ProofViewModel(
     private val _proof = MutableStateFlow<ProtectionProof?>(null)
     val proof: StateFlow<ProtectionProof?> = _proof.asStateFlow()
 
+    /** Korumayı kaldır (rollback, blocker #5): whitelist'ten çıkar + bucket'ı sisteme bırak + listeden sil. */
+    fun unprotect(packageName: String, onDone: () -> Unit) {
+        viewModelScope.launch {
+            gateway.unprotect(packageName)
+            repo.remove(packageName)
+            onDone()
+        }
+    }
+
     fun load(packageName: String) {
         viewModelScope.launch {
             val entity = repo.getByPackage(packageName) ?: return@launch
