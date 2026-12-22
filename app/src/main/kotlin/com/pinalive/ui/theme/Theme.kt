@@ -64,6 +64,6 @@ fun PinAliveTheme(
         )
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalPinColors provides semantic) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        MaterialTheme(colorScheme = scheme, typography = PinTypography, content = content)
     }
 }
