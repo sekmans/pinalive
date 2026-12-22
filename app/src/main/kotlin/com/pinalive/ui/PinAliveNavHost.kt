@@ -13,11 +13,15 @@ import com.pinalive.ui.dashboard.DashboardViewModel
 import com.pinalive.ui.onboarding.ShizukuWizardScreen
 import com.pinalive.ui.picker.AppPickerScreen
 import com.pinalive.ui.picker.AppPickerViewModel
+import com.pinalive.ui.proof.ProofScreen
+import com.pinalive.ui.proof.ProofViewModel
 
 object Routes {
     const val DASHBOARD = "dashboard"
     const val PICKER = "picker"
     const val WIZARD = "wizard"
+    const val PROOF = "proof"
+    const val PROOF_ARG = "pkg"
 }
 
 @Composable
@@ -31,7 +35,18 @@ fun PinAliveNavHost(
     NavHost(navController, startDestination = Routes.DASHBOARD) {
         composable(Routes.DASHBOARD) {
             val vm: DashboardViewModel = viewModel(factory = DashboardViewModel.factory(app))
-            DashboardScreen(vm, onAddApp = { navController.navigate(Routes.PICKER) })
+            DashboardScreen(
+                vm,
+                onAddApp = { navController.navigate(Routes.PICKER) },
+                onAppClick = { pkg -> navController.navigate("${Routes.PROOF}/$pkg") },
+            )
+        }
+        composable("${Routes.PROOF}/{${Routes.PROOF_ARG}}") { entry ->
+            val pkg = entry.arguments?.getString(Routes.PROOF_ARG).orEmpty()
+            val vm: ProofViewModel = viewModel(factory = ProofViewModel.factory(app))
+            androidx.compose.runtime.LaunchedEffect(pkg) { vm.load(pkg) }
+            val proof by vm.proof.collectAsStateWithLifecycle()
+            proof?.let { ProofScreen(it) }
         }
         composable(Routes.PICKER) {
             val vm: AppPickerViewModel = viewModel(factory = AppPickerViewModel.factory(app))

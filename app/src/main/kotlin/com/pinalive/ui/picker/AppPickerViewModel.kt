@@ -61,7 +61,9 @@ class AppPickerViewModel(
             return
         }
         viewModelScope.launch {
-            repo.add(target.packageName, target.label, now())
+            // Kanıt için koruma ÖNCESİ bucket'ı oku (önce/sonra farkı)
+            val beforeBucket = gateway.readStandbyBucket(target.packageName)
+            repo.add(target.packageName, target.label, now(), firstBucketCode = beforeBucket.code)
             gateway.protect(target.packageName)
             repo.markHealthy(target.packageName, now())
             WatchdogService.start(app)

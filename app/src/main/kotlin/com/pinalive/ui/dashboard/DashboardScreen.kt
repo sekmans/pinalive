@@ -1,5 +1,6 @@
 package com.pinalive.ui.dashboard
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +30,7 @@ import com.pinalive.ui.theme.LocalPinColors
 fun DashboardScreen(
     viewModel: DashboardViewModel,
     onAddApp: () -> Unit,
+    onAppClick: (String) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val colors = LocalPinColors.current
@@ -61,11 +63,11 @@ fun DashboardScreen(
         LazyColumn(Modifier.weight(1f)) {
             if (held.isNotEmpty()) {
                 item { SectionLabel("KORUNUYOR", Modifier.padding(top = 8.dp)) }
-                items(held, key = { it.packageName }) { row -> Row(row, state.showTechnical) }
+                items(held, key = { it.packageName }) { row -> Row(row, state.showTechnical, onAppClick) }
             }
             if (attention.isNotEmpty()) {
                 item { SectionLabel("DİKKAT", Modifier.padding(top = 16.dp)) }
-                items(attention, key = { it.packageName }) { row -> Row(row, state.showTechnical) }
+                items(attention, key = { it.packageName }) { row -> Row(row, state.showTechnical, onAppClick) }
             }
             if (state.apps.isEmpty() && !state.loading) {
                 item {
@@ -94,7 +96,7 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun Row(row: AppUiRow, showTechnical: Boolean) {
+private fun Row(row: AppUiRow, showTechnical: Boolean, onClick: (String) -> Unit) {
     val colors = LocalPinColors.current
     val presentation = row.state.present(colors)
     val statusLine = when (row.state) {
@@ -111,6 +113,7 @@ private fun Row(row: AppUiRow, showTechnical: Boolean) {
         statusLine = statusLine,
         presentation = presentation,
         technical = technical,
+        modifier = Modifier.clickable { onClick(row.packageName) },
     )
 }
 

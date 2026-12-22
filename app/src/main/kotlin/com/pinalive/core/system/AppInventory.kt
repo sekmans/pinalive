@@ -22,9 +22,10 @@ class AppInventory(private val context: Context) {
     private val pm: PackageManager get() = context.packageManager
     private val power: PowerManager get() = context.getSystemService(PowerManager::class.java)
 
+    @Suppress("DEPRECATION") // int-flags imzası minSdk 26 uyumlu; Flags-imzası API 33+
     fun installedUserApps(): List<InstalledApp> {
         val own = context.packageName
-        return pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0))
+        return pm.getInstalledApplications(0)
             .asSequence()
             .filter { it.isUserApp() && it.packageName != own && it.packageName != "$own.debug" }
             .map { info ->

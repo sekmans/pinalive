@@ -26,9 +26,14 @@ class ProtectedAppsRepository(
     override suspend fun protectedPackages(): List<String> =
         protectedAppDao.getAll().map { it.packageName }
 
-    suspend fun add(packageName: String, label: String, now: Long) {
-        protectedAppDao.upsert(ProtectedAppEntity(packageName, label, addedAt = now))
+    suspend fun add(packageName: String, label: String, now: Long, firstBucketCode: Int? = null) {
+        protectedAppDao.upsert(
+            ProtectedAppEntity(packageName, label, addedAt = now, firstBucketCode = firstBucketCode),
+        )
     }
+
+    suspend fun getByPackage(packageName: String): ProtectedAppEntity? =
+        protectedAppDao.getByPackage(packageName)
 
     suspend fun remove(packageName: String) = protectedAppDao.delete(packageName)
 
@@ -47,8 +52,10 @@ class ProtectedAppsRepository(
     override suspend fun logSweep(fixedCount: Int, now: Long) =
         log(WatchdogEventType.SWEEP, "denetim: $fixedCount app düzeltildi", now)
 
-    override suspend fun logDriftFixed(packageName: String, now: Long) =
+    override suspend fun logDriftFixed(packageName: String, now: Long) {
+        protectedAppDao.incrementReapplied(packageName) // kanıt sayacı
         log(WatchdogEventType.DRIFT_FIXED, "$packageName takılmıştı, düzeltildi", now)
+    }
 
     override suspend fun logRomOverride(packageName: String, actual: String, now: Long) =
         log(WatchdogEventType.ROM_OVERRIDE, "$packageName cihaz sınırı: $actual", now)

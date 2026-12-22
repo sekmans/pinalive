@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [ProtectedAppEntity::class, WatchdogLogEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class PinAliveDatabase : RoomDatabase() {
@@ -24,7 +24,10 @@ abstract class PinAliveDatabase : RoomDatabase() {
                     context.applicationContext,
                     PinAliveDatabase::class.java,
                     "pinalive.db",
-                ).build().also { instance = it }
+                )
+                    // Dev aşaması: şema değişince sıfırla (kullanıcı verisi kritik değil, yeniden korunur)
+                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    .build().also { instance = it }
             }
     }
 }

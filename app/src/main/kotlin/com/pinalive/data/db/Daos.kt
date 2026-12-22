@@ -18,8 +18,14 @@ interface ProtectedAppDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(app: ProtectedAppEntity)
 
+    @Query("SELECT * FROM protected_app WHERE packageName = :pkg")
+    suspend fun getByPackage(pkg: String): ProtectedAppEntity?
+
     @Query("UPDATE protected_app SET lastHealthyAt = :ts WHERE packageName = :pkg")
     suspend fun markHealthy(pkg: String, ts: Long)
+
+    @Query("UPDATE protected_app SET timesReapplied = timesReapplied + 1 WHERE packageName = :pkg")
+    suspend fun incrementReapplied(pkg: String)
 
     @Query("DELETE FROM protected_app WHERE packageName = :pkg")
     suspend fun delete(pkg: String)
