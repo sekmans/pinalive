@@ -11,6 +11,7 @@
 
 export interface Env {
   DB: D1Database;
+  GUMROAD_WEBHOOK_TOKEN?: string;
 }
 
 interface VerifyRequest {
@@ -34,6 +35,10 @@ export default {
 
     if (request.method === 'POST' && url.pathname === '/v1/license/verify') {
       return handleVerify(request, env);
+    }
+
+    if (request.method === 'POST' && url.pathname === '/v1/webhook/gumroad') {
+      return handleGumroad(request, env, url);
     }
 
     return json({ error: 'not_found' }, 404);
@@ -83,4 +88,38 @@ async function handleVerify(request: Request, env: Env): Promise<Response> {
   }
 
   return json({ valid: true, tier: row.tier });
+}
+
+/**
+ * Gumroad satış ping'i (form-encoded). Satın almada lisans anahtarını D1'e 'active' yazar,
+ * iade/iptal durumunda 'refunded' yapar. Basit token doğrulaması (?token=...) ile korunur.
+ */
+async function handleGumroad(request: Request, env: Env, url: URL): Promise<Response> {
+  const expected = env.GUMROAD_WEBHOOK_TOKEN;
+  if (!expected || url.searchParams.get('token') !== expected) {
+    return json({ error: 'unauthorized' }, 401);
+  }
+
+  const form = await request.formData();
+  const key = String(form.get('license_key') ?? '').trim();
+  const email = String(form.get('email') ?? '').trim();
+  const refunded = String(form.get('refunded') ?? 'false') === 'true';
+  const disputed = String(form.get('disputed') ?? 'false') === 'true';
+  if (!key) return json({ error: 'missing_license_key' }, 400);
+
+  const now = Date.now();
+  if (refunded || disputed) {
+    await env.DB.prepare("UPDATE licenses SET status = 'refunded' WHERE key = ?").bind(key).run();
+    return json({ ok: true, status: 'refunded' });
+  }
+
+  await env.DB.prepare(
+    `INSERT INTO licenses (key, channel, tier, status, email, created_at)
+     VALUES (?, 'gumroad', 'pro', 'active', ?, ?)
+     ON CONFLICT(key) DO UPDATE SET status = 'active', email = excluded.email`,
+  )
+    .bind(key, email, now)
+    .run();
+
+  return json({ ok: true, status: 'active' });
 }
