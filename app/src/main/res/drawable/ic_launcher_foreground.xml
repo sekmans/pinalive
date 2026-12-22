@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- pin imzası: yeşil nokta merdivende yukarı (bucket 40→5). 108dp canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- iz (phosphor afterglow) -->
+    <path
+        android:pathData="M54,74 L54,40"
+        android:strokeColor="#2A5A42"
+        android:strokeWidth="4"
+        android:strokeLineCap="round" />
+    <!-- alt soluk nokta (başlangıç RARE) -->
+    <path
+        android:pathData="M54,74 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0"
+        android:fillColor="#2A5A42" />
+    <!-- canlı nokta (ACTIVE, tepede) -->
+    <path
+        android:pathData="M54,40 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0"
+        android:fillColor="#38E08A" />
+</vector>

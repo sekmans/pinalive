@@ -1,0 +1,22 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+build/
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# Sırlar — ASLA commit edilmez
+keystore.properties
+*.keystore
+*.jks
+.env
+.env.*
+!.env.example
+
+# Wrangler / Cloudflare
+.wrangler/
+node_modules/

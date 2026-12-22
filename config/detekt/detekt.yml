@@ -1,0 +1,29 @@
+# pinalive detekt — temel kurallar + mimari sınır
+# Bağımlılık yönü (ui→domain→data→core) P0'da konvansiyon; ileride ArchUnit/modül ile zorlanır.
+build:
+  maxIssues: 0
+
+complexity:
+  LongMethod:
+    threshold: 60
+  TooManyFunctions:
+    thresholdInClasses: 20
+
+style:
+  MaxLineLength:
+    maxLineLength: 120
+  MagicNumber:
+    ignoreNumbers: ['-1', '0', '1', '2', '5', '10', '20', '30', '40', '45', '50']
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+
+naming:
+  FunctionNaming:
+    # Türkçe test isimleri backtick ile — izin ver
+    excludes: ['**/test/**', '**/androidTest/**']
+
+comments:
+  UndocumentedPublicClass:
+    active: false
+  UndocumentedPublicFunction:
+    active: false
