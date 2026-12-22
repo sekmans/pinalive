@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.pinalive.PinAliveApp
+import com.pinalive.core.license.LicenseStore
 import com.pinalive.core.system.AppInventory
 import com.pinalive.core.system.InstalledApp
 import com.pinalive.core.watchdog.WatchdogService
+import kotlinx.coroutines.flow.first
 import com.pinalive.data.ProtectedAppsRepository
 import com.pinalive.data.db.PinAliveDatabase
 import com.pinalive.domain.gateway.PrivilegedGateway
@@ -30,6 +32,7 @@ class AppPickerViewModel(
     private val inventory: AppInventory,
     private val gateway: PrivilegedGateway,
     private val repo: ProtectedAppsRepository,
+    private val licenseStore: LicenseStore,
     private val now: () -> Long,
 ) : ViewModel() {
 
@@ -54,13 +57,21 @@ class AppPickerViewModel(
         }
     }
 
-    /** Korumaya al. Shizuku yoksa [onNeedsShizuku] tetiklenir (sihirbaza git). */
-    fun protect(target: InstalledApp, onNeedsShizuku: () -> Unit) {
+    /**
+     * Korumaya al. Shizuku yoksa [onNeedsShizuku]; ücretsiz sınır dolduysa [onNeedsPro].
+     */
+    fun protect(target: InstalledApp, onNeedsShizuku: () -> Unit, onNeedsPro: () -> Unit = {}) {
         if (!app.shizukuManager.hasPermission()) {
             onNeedsShizuku()
             return
         }
         viewModelScope.launch {
+            val pro = licenseStore.isPro.first()
+            val alreadyProtected = target.packageName in _state.value.protectedPackages
+            if (!pro && !alreadyProtected && _state.value.protectedPackages.size >= LicenseStore.FREE_APP_LIMIT) {
+                onNeedsPro()
+                return@launch
+            }
             // Kanıt için koruma ÖNCESİ bucket'ı oku (önce/sonra farkı)
             val beforeBucket = gateway.readStandbyBucket(target.packageName)
             repo.add(target.packageName, target.label, now(), firstBucketCode = beforeBucket.code)
@@ -83,6 +94,7 @@ class AppPickerViewModel(
                     inventory = AppInventory(app),
                     gateway = app.privilegedGateway,
                     repo = ProtectedAppsRepository(db.protectedAppDao(), db.watchdogLogDao()),
+                    licenseStore = com.pinalive.core.license.LicenseStore(app),
                     now = System::currentTimeMillis,
                 ) as T
             }

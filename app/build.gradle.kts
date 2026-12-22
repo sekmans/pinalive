@@ -57,10 +57,12 @@ android {
         create("foss") {
             dimension = "distribution"
             buildConfigField("String", "LICENSE_CHANNEL", "\"EXTERNAL\"")
+            buildConfigField("String", "LICENSE_API", "\"https://pinalive-license.sekmans.workers.dev\"")
         }
         create("play") {
             dimension = "distribution"
             buildConfigField("String", "LICENSE_CHANNEL", "\"PLAY\"")
+            buildConfigField("String", "LICENSE_API", "\"\"") // Play Billing kullanır
         }
     }
 
@@ -129,6 +131,7 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
     testImplementation(libs.turbine)
+    testImplementation("org.json:json:20240303") // JVM testte gerçek org.json (Android stub yerine)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
     testImplementation(libs.junit4)

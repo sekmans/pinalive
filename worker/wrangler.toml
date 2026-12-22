@@ -1,0 +1,9 @@
+name = "pinalive-license"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# D1 binding — database_id deploy'dan sonra doldurulur (wrangler d1 create çıktısı)
+[[d1_databases]]
+binding = "DB"
+database_name = "pinalive-licenses"
+database_id = "92c0f906-70e2-4fd1-b9be-878d290750ed"

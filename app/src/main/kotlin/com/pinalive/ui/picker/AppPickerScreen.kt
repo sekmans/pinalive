@@ -23,6 +23,7 @@ import com.pinalive.ui.theme.LocalPinColors
 fun AppPickerScreen(
     viewModel: AppPickerViewModel,
     onNeedsShizuku: () -> Unit,
+    onNeedsPro: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val colors = LocalPinColors.current
@@ -49,7 +50,7 @@ fun AppPickerScreen(
                 AppPickerRow(
                     app = app,
                     isProtected = app.packageName in state.protectedPackages,
-                    onProtect = { viewModel.protect(app, onNeedsShizuku) },
+                    onProtect = { viewModel.protect(app, onNeedsShizuku, onNeedsPro) },
                 )
             }
         }

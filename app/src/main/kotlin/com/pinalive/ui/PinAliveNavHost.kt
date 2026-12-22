@@ -13,6 +13,8 @@ import com.pinalive.ui.dashboard.DashboardViewModel
 import com.pinalive.ui.onboarding.ShizukuWizardScreen
 import com.pinalive.ui.picker.AppPickerScreen
 import com.pinalive.ui.picker.AppPickerViewModel
+import com.pinalive.ui.pro.ProScreen
+import com.pinalive.ui.pro.ProViewModel
 import com.pinalive.ui.proof.ProofScreen
 import com.pinalive.ui.proof.ProofViewModel
 
@@ -22,6 +24,7 @@ object Routes {
     const val WIZARD = "wizard"
     const val PROOF = "proof"
     const val PROOF_ARG = "pkg"
+    const val PRO = "pro"
 }
 
 @Composable
@@ -50,7 +53,15 @@ fun PinAliveNavHost(
         }
         composable(Routes.PICKER) {
             val vm: AppPickerViewModel = viewModel(factory = AppPickerViewModel.factory(app))
-            AppPickerScreen(vm, onNeedsShizuku = { navController.navigate(Routes.WIZARD) })
+            AppPickerScreen(
+                vm,
+                onNeedsShizuku = { navController.navigate(Routes.WIZARD) },
+                onNeedsPro = { navController.navigate(Routes.PRO) },
+            )
+        }
+        composable(Routes.PRO) {
+            val vm: ProViewModel = viewModel(factory = ProViewModel.factory(app))
+            ProScreen(vm, onDone = { navController.popBackStack() })
         }
         composable(Routes.WIZARD) {
             ShizukuWizardScreen(
