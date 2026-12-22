@@ -33,6 +33,26 @@
             </intent-filter>
         </activity>
 
+        <!-- Birincil watchdog — kalıcı FGS (specialUse: keep-alive yöneticisi) -->
+        <service
+            android:name=".core.watchdog.WatchdogService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="pinalive keeps user-selected apps alive by re-applying standby/doze state" />
+        </service>
+
+        <!-- Reboot / güncelleme sonrası watchdog'u yeniden ayağa kaldır -->
+        <receiver
+            android:name=".core.watchdog.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Shizuku provider (INTERACT_ACROSS_USERS_FULL guard — normal app erişemez) -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
