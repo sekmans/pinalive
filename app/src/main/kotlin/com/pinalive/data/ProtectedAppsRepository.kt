@@ -7,6 +7,7 @@ import com.pinalive.data.db.WatchdogEventType
 import com.pinalive.data.db.WatchdogLogDao
 import com.pinalive.data.db.WatchdogLogEntity
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 /**
  * Korunan app'ler + watchdog günlüğü için veri erişimi. [SweepStore]'u implement eder.
@@ -43,6 +44,9 @@ class ProtectedAppsRepository(
     suspend fun count(): Int = protectedAppDao.count()
 
     suspend fun log(type: String, message: String, now: Long) {
+        // Aynı olay art arda tekrar yazılmasın (gürültü önleme)
+        val recent = logDao.observeRecent(1).first().firstOrNull()
+        if (recent?.type == type && recent.message == message) return
         logDao.insert(WatchdogLogEntity(timestamp = now, type = type, message = message))
         logDao.trim()
     }

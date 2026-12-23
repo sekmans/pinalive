@@ -36,15 +36,15 @@ object PinNotifications {
                 CHANNEL_ALERT,
                 "Bağlantı uyarısı",
                 NotificationManager.IMPORTANCE_HIGH,
-            ).apply { description = "Shizuku durduğunda hatırlatma" },
+            ).apply { description = "Koruma duraklayınca hatırlatma" },
         )
     }
 
     fun ongoing(context: Context, protectedCount: Int, shizukuAlive: Boolean): Notification {
         val text = if (shizukuAlive) {
-            "$protectedCount uygulama korunuyor"
+            if (protectedCount == 0) "Koruma aktif" else "$protectedCount uygulama korunuyor"
         } else {
-            "Bağlantı durdu — dokun ve yeniden başlat"
+            "Koruma duraklatıldı — açmak için dokun"
         }
         return NotificationCompat.Builder(context, CHANNEL_WATCHDOG)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
@@ -60,7 +60,7 @@ object PinNotifications {
         NotificationCompat.Builder(context, CHANNEL_ALERT)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle("Koruma duraklatıldı")
-            .setContentText("Shizuku durdu (yeniden başlatma sonrası). Dokun, 1 adımda geri aç.")
+            .setContentText("Telefon yeniden başladı. Açmak için dokun — birkaç saniye sürer.")
             .setAutoCancel(true)
             .setContentIntent(openApp(context))
             .setPriority(NotificationCompat.PRIORITY_HIGH)

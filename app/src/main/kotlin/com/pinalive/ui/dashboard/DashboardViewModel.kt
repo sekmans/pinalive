@@ -29,7 +29,7 @@ data class DashboardUiState(
     val shizukuAlive: Boolean = false,
     val apps: List<AppUiRow> = emptyList(),
     val log: List<String> = emptyList(),
-    val showTechnical: Boolean = true, // iki katman birlikte (varsayılan açık)
+    val showTechnical: Boolean = false, // varsayılan sade; teknik detay isteğe bağlı
     val loading: Boolean = true,
 ) {
     val protectedCount get() = apps.count { it.state == ProtectionState.PROTECTED }

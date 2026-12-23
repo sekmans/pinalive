@@ -1,6 +1,5 @@
 package com.pinalive.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -40,30 +39,22 @@ private val LightScheme = lightColorScheme(
     error = PinColors.critDeadLight,
 )
 
+/**
+ * pinalive HER ZAMAN koyu temada çalışır — "Instrument Panel" ürün kimliği (seçilen tasarım).
+ * Sistemin açık/koyu moduna bakılmaz; ekranlar daima koyu (artifact ile birebir).
+ */
 @Composable
 fun PinAliveTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    val scheme = if (darkTheme) DarkScheme else LightScheme
-    val semantic = if (darkTheme) {
-        PinSemanticColors(
-            okHold = PinColors.okHoldDark,
-            warnDrift = PinColors.warnDriftDark,
-            critDead = PinColors.critDeadDark,
-            hairline = PinColors.hairlineDark,
-            textLo = PinColors.textLoDark,
-        )
-    } else {
-        PinSemanticColors(
-            okHold = PinColors.okHoldLight,
-            warnDrift = PinColors.warnDriftLight,
-            critDead = PinColors.critDeadLight,
-            hairline = PinColors.hairlineLight,
-            textLo = PinColors.textLoLight,
-        )
-    }
+    val semantic = PinSemanticColors(
+        okHold = PinColors.okHoldDark,
+        warnDrift = PinColors.warnDriftDark,
+        critDead = PinColors.critDeadDark,
+        hairline = PinColors.hairlineDark,
+        textLo = PinColors.textLoDark,
+    )
     androidx.compose.runtime.CompositionLocalProvider(LocalPinColors provides semantic) {
-        MaterialTheme(colorScheme = scheme, typography = PinTypography, content = content)
+        MaterialTheme(colorScheme = DarkScheme, typography = PinTypography, content = content)
     }
 }

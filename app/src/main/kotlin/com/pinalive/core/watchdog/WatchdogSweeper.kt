@@ -19,8 +19,8 @@ class WatchdogSweeper(
 ) {
     suspend fun sweep(): SweepResult {
         if (!gateway.hasPermission()) {
-            Logger.w(LogTag.WATCHDOG, "sweep atlandı: Shizuku yok")
-            store.logShizukuLost(now())
+            // Bağlantı durumu zaten üst bildirim + ana ekranda gösteriliyor; günlüğe spam yazma
+            Logger.w(LogTag.WATCHDOG, "sweep atlandı: bağlantı yok")
             return SweepResult.ShizukuUnavailable
         }
 
@@ -52,7 +52,8 @@ class WatchdogSweeper(
             }
         }
 
-        store.logSweep(fixed, now())
+        // Günlüğe yalnızca ANLAMLI olay: bir şey düzeltildiyse (0 düzeltme = gürültü, yazma).
+        // Drift düzeltmeleri zaten tek tek logDriftFixed ile kaydedildi.
         Logger.i(LogTag.WATCHDOG, "sweep bitti: ${apps.size} kontrol, $fixed düzeltildi, $overrides cihaz-sınırı")
         return SweepResult.Done(checked = apps.size, fixed = fixed, overrides = overrides)
     }

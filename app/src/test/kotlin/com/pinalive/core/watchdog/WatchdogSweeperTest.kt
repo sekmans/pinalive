@@ -63,13 +63,13 @@ class WatchdogSweeperTest {
     }
 
     @Test
-    fun `shizuku yoksa sweep atlanir ve lost loglanir`() = runTest {
+    fun `shizuku yoksa sweep atlanir, hicbir komut denenmez`() = runTest {
         val gw = FakePrivilegedGateway(permission = false)
         val store = FakeSweepStore(listOf("com.whatsapp"))
         val result = WatchdogSweeper(gw, store) { 1000L }.sweep()
 
         assertInstanceOf(SweepResult.ShizukuUnavailable::class.java, result)
-        assertTrue(store.events.contains("lost"))
         assertTrue(store.healthy.isEmpty()) // hiçbir komut denenmedi
+        // Bağlantı-yok durumu günlüğe spam yazılmaz (üst bildirim/ana ekran gösterir)
     }
 }

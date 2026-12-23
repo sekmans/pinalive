@@ -15,6 +15,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pinalive.domain.model.ProtectionState
@@ -42,12 +45,15 @@ fun DashboardScreen(
         )
 
         Text(
-            "pinalive",
+            buildAnnotatedString {
+                append("pin")
+                withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) { append("alive") }
+            },
             style = MaterialTheme.typography.headlineLarge,
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
-            buildSummary(state.protectedCount, state.fixingCount),
+            buildSummary(state.shizukuAlive, state.apps.size, state.protectedCount, state.fixingCount),
             color = colors.textLo,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
@@ -68,15 +74,6 @@ fun DashboardScreen(
             if (attention.isNotEmpty()) {
                 item { SectionLabel("DİKKAT", Modifier.padding(top = 16.dp)) }
                 items(attention, key = { it.packageName }) { row -> Row(row, state.showTechnical, onAppClick) }
-            }
-            if (state.apps.isEmpty() && !state.loading) {
-                item {
-                    Text(
-                        "Henüz korunan uygulama yok. Başlamak için bir uygulama ekle.",
-                        color = colors.textLo,
-                        modifier = Modifier.padding(vertical = 24.dp),
-                    )
-                }
             }
             if (state.log.isNotEmpty()) {
                 item { SectionLabel("GÜNLÜK", Modifier.padding(top = 20.dp)) }
@@ -117,7 +114,12 @@ private fun Row(row: AppUiRow, showTechnical: Boolean, onClick: (String) -> Unit
     )
 }
 
-private fun buildSummary(protectedCount: Int, fixingCount: Int): String = buildString {
-    append("$protectedCount uygulama korunuyor")
-    if (fixingCount > 0) append(" · $fixingCount düzeltiliyor")
+private fun buildSummary(alive: Boolean, appCount: Int, protectedCount: Int, fixingCount: Int): String = when {
+    !alive && appCount > 0 -> "Bağlantı kapalı — korumayı sürdürmek için yeniden bağlan"
+    !alive -> "Henüz bağlı değil — başlamak için bir uygulama koru"
+    appCount == 0 -> "Korunan uygulama yok — bir uygulama ekle"
+    else -> buildString {
+        append("$protectedCount uygulama korunuyor")
+        if (fixingCount > 0) append(" · $fixingCount düzeltiliyor")
+    }
 }

@@ -13,6 +13,7 @@ import com.pinalive.data.ProtectedAppsRepository
 import com.pinalive.data.db.PinAliveDatabase
 import com.pinalive.domain.gateway.PrivilegedGateway
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +28,16 @@ data class AppPickerUiState(
     val loading: Boolean = true,
 )
 
+/** "Uygula/Koru" sırasında çalışıyor-hissi + başarı (Apple-tarzı geri bildirim). */
+data class ApplyProgress(
+    val active: Boolean = false,
+    val total: Int = 0,
+    val done: Int = 0,
+    val currentLabel: String = "",
+    val finished: Boolean = false,
+    val successCount: Int = 0,
+)
+
 class AppPickerViewModel(
     private val app: PinAliveApp,
     private val inventory: AppInventory,
@@ -38,6 +49,11 @@ class AppPickerViewModel(
 
     private val _state = MutableStateFlow(AppPickerUiState())
     val state: StateFlow<AppPickerUiState> = _state.asStateFlow()
+
+    private val _progress = MutableStateFlow(ApplyProgress())
+    val progress: StateFlow<ApplyProgress> = _progress.asStateFlow()
+
+    fun dismissProgress() { _progress.value = ApplyProgress() }
 
     init {
         load()
@@ -72,15 +88,7 @@ class AppPickerViewModel(
                 onNeedsPro()
                 return@launch
             }
-            // Kanıt için koruma ÖNCESİ bucket'ı oku (önce/sonra farkı)
-            val beforeBucket = gateway.readStandbyBucket(target.packageName)
-            repo.add(target.packageName, target.label, now(), firstBucketCode = beforeBucket.code)
-            gateway.protect(target.packageName)
-            repo.markHealthy(target.packageName, now())
-            WatchdogService.start(app)
-            _state.value = _state.value.copy(
-                protectedPackages = _state.value.protectedPackages + target.packageName,
-            )
+            runWithProgress(listOf(target))
         }
     }
 
@@ -96,29 +104,44 @@ class AppPickerViewModel(
         }
         viewModelScope.launch {
             val installed = _state.value.apps.associateBy { it.packageName }
+            val alreadyProtected = _state.value.protectedPackages
             val targets = profile.packages.mapNotNull { installed[it] }
+                .filter { it.packageName !in alreadyProtected }
             if (targets.isEmpty()) return@launch
 
             val pro = licenseStore.isPro.first()
-            var protectedSet = _state.value.protectedPackages
-            for (target in targets) {
-                if (target.packageName in protectedSet) continue
-                if (!pro && protectedSet.size >= LicenseStore.FREE_APP_LIMIT) {
-                    onNeedsPro()
-                    break
-                }
-                val before = gateway.readStandbyBucket(target.packageName)
-                repo.add(target.packageName, target.label, now(), firstBucketCode = before.code)
-                gateway.protect(target.packageName)
-                repo.markHealthy(target.packageName, now())
-                protectedSet = protectedSet + target.packageName
+            if (!pro && alreadyProtected.size + targets.size > LicenseStore.FREE_APP_LIMIT) {
+                onNeedsPro()
+                return@launch
             }
-            WatchdogService.start(app)
-            _state.value = _state.value.copy(protectedPackages = protectedSet)
+            runWithProgress(targets)
         }
     }
 
+    /** Korumayı uygular + çalışıyor-hissi/başarı geri bildirimi (Apple-tarzı). */
+    private suspend fun runWithProgress(targets: List<InstalledApp>) {
+        _progress.value = ApplyProgress(active = true, total = targets.size)
+        var protectedSet = _state.value.protectedPackages
+        var success = 0
+        for (target in targets) {
+            _progress.value = _progress.value.copy(currentLabel = target.label)
+            val before = gateway.readStandbyBucket(target.packageName)
+            repo.add(target.packageName, target.label, now(), firstBucketCode = before.code)
+            val result = gateway.protect(target.packageName)
+            repo.markHealthy(target.packageName, now())
+            protectedSet = protectedSet + target.packageName
+            if (result.isSuccess) success++
+            _progress.value = _progress.value.copy(done = _progress.value.done + 1)
+            delay(MIN_STEP_MS) // her adım görünür olsun ("çalışıyor" hissi)
+        }
+        WatchdogService.start(app)
+        _state.value = _state.value.copy(protectedPackages = protectedSet)
+        _progress.value = _progress.value.copy(finished = true, successCount = success)
+    }
+
     companion object {
+        private const val MIN_STEP_MS = 450L
+
         fun factory(app: PinAliveApp): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {

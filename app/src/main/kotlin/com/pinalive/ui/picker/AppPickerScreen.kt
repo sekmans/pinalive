@@ -26,19 +26,26 @@ fun AppPickerScreen(
     onNeedsPro: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val progress by viewModel.progress.collectAsStateWithLifecycle()
     val colors = LocalPinColors.current
+
+    // Çalışıyor-hissi + başarı: "Uygula/Koru" sırasında tam-ekran geri bildirim
+    if (progress.active) {
+        ApplyProgressOverlay(progress, onDismiss = { viewModel.dismissProgress() })
+        return
+    }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("Uygulama koru", style = MaterialTheme.typography.headlineMedium)
         Text(
-            "${state.atRiskCount} uygulama arka planda kısıtlanmaya açık",
+            "${state.atRiskCount} uygulama arka planda durdurulabilir durumda",
             color = colors.textLo,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
         )
         if (!state.shizukuAlive) {
             Text(
-                "Korumak için önce Shizuku bağlanmalı — bir uygulamaya dokunduğunda kurulum açılır.",
+                "Korumaya başlamak için bir kez bağlanman gerekiyor. Bir uygulama seç — bağlantı kurulumu açılır.",
                 color = colors.warnDrift,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(bottom = 8.dp),
@@ -105,7 +112,7 @@ private fun AppPickerRow(app: InstalledApp, isProtected: Boolean, onProtect: () 
         Column(Modifier.weight(1f)) {
             Text(app.label, style = MaterialTheme.typography.titleMedium)
             Text(
-                if (app.batteryExempt) "pil muafiyeti var" else "kısıtlanmaya açık",
+                if (app.batteryExempt) "Zaten güvende" else "Arka planda durdurulabilir",
                 color = if (app.batteryExempt) colors.okHold else colors.warnDrift,
                 style = MaterialTheme.typography.bodyMedium,
             )

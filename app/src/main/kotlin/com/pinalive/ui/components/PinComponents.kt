@@ -94,7 +94,7 @@ fun PinPrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Mod
 fun ShizukuRail(alive: Boolean, detail: String, modifier: Modifier = Modifier) {
     val colors = LocalPinColors.current
     val dotColor = if (alive) MaterialTheme.colorScheme.primary else colors.critDead
-    val text = if (alive) "BAĞLI · koruma açık" else "BAĞLANTI DURDU — dokun, yeniden başlat"
+    val text = if (alive) "KORUMA AKTİF" else "BAĞLI DEĞİL · DOKUNARAK BAĞLAN"
     Row(
         modifier = modifier.fillMaxWidth().padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(7.dp),
