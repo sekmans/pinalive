@@ -10,7 +10,8 @@ import androidx.navigation.compose.rememberNavController
 import com.pinalive.PinAliveApp
 import com.pinalive.ui.dashboard.DashboardScreen
 import com.pinalive.ui.dashboard.DashboardViewModel
-import com.pinalive.ui.onboarding.ShizukuWizardScreen
+import com.pinalive.ui.onboarding.PairingScreen
+import com.pinalive.ui.onboarding.PairingViewModel
 import com.pinalive.ui.picker.AppPickerScreen
 import com.pinalive.ui.picker.AppPickerViewModel
 import com.pinalive.ui.pro.ProScreen
@@ -66,11 +67,8 @@ fun PinAliveNavHost(
             ProScreen(vm, onDone = { navController.popBackStack() })
         }
         composable(Routes.WIZARD) {
-            ShizukuWizardScreen(
-                shizukuAlive = shizukuAlive,
-                onRequestPermission = onRequestShizukuPermission,
-                onDone = { navController.popBackStack() },
-            )
+            val vm: PairingViewModel = viewModel(factory = PairingViewModel.factory(app))
+            PairingScreen(vm, onDone = { navController.popBackStack() })
         }
     }
 }

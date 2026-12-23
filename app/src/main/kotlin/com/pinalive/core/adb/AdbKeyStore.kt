@@ -2,7 +2,6 @@ package com.pinalive.core.adb
 
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder
-import org.bouncycastle.jce.provider.BouncyCastleProvider
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder
 import java.io.File
 import java.math.BigInteger
@@ -10,7 +9,6 @@ import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.PrivateKey
 import java.security.SecureRandom
-import java.security.Security
 import java.security.cert.Certificate
 import java.security.cert.CertificateFactory
 import java.security.spec.PKCS8EncodedKeySpec
@@ -54,13 +52,11 @@ class AdbKeyStore(filesDir: File) {
         val subject = X500Principal(SUBJECT)
         val serial = BigInteger.valueOf(System.nanoTime())
 
+        // Provider belirtilmez — Android sistem provider'ı (AndroidOpenSSL) SHA512withRSA'yı
+        // destekler; Android'in kısıtlı "BC" provider'ı desteklemez (crash sebebi).
         val builder = JcaX509v3CertificateBuilder(subject, serial, now, notAfter, subject, pair.public)
-        val signer = JcaContentSignerBuilder(ALGORITHM)
-            .setProvider(PROVIDER)
-            .build(pair.private)
-        val cert = JcaX509CertificateConverter()
-            .setProvider(PROVIDER)
-            .getCertificate(builder.build(signer))
+        val signer = JcaContentSignerBuilder(ALGORITHM).build(pair.private)
+        val cert = JcaX509CertificateConverter().getCertificate(builder.build(signer))
         return pair.private to cert
     }
 
@@ -75,12 +71,5 @@ class AdbKeyStore(filesDir: File) {
         private const val ALGORITHM = "SHA512withRSA"
         private const val SUBJECT = "CN=pinalive"
         private const val VALIDITY_MS = 10L * 365 * 24 * 60 * 60 * 1000 // ~10 yıl
-        private const val PROVIDER = BouncyCastleProvider.PROVIDER_NAME
-
-        init {
-            if (Security.getProvider(PROVIDER) == null) {
-                Security.addProvider(BouncyCastleProvider())
-            }
-        }
     }
 }
