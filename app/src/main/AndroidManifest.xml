@@ -53,19 +53,8 @@
             </intent-filter>
         </receiver>
 
-        <!-- Eşleştirme kodu/port otomatik okuma (SMS-autofill benzeri). foss variant;
-             Play variant'ta kaldırılır (AccessibilityService policy riski) → manuel fallback. -->
-        <service
-            android:name=".core.adb.AdbPairingAccessibilityService"
-            android:exported="false"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/adb_pairing_accessibility_config" />
-        </service>
+        <!-- AccessibilityService (eşleştirme kodu otomatik okuma) yalnızca foss variant'ta:
+             src/foss/AndroidManifest.xml. Play variant Play-safe (manuel pairing). -->
 
         <!-- Shizuku provider (INTERACT_ACROSS_USERS_FULL guard — normal app erişemez) -->
         <provider

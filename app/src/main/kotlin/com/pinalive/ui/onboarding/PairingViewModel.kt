@@ -1,5 +1,6 @@
 package com.pinalive.ui.onboarding
 
+import android.content.Intent
 import android.provider.Settings
 import android.text.TextUtils
 import androidx.lifecycle.ViewModel
@@ -45,8 +46,23 @@ class PairingViewModel(
         PairingAutoBridge.arm { port, code -> pairAndConnect(port, code) }
         _state.value = PairingUiState(
             PairingStep.WAITING_FOR_CODE,
-            "Kablosuz hata ayıklamayı aç → \"Eşleştirme koduyla cihaz eşleştir\"e dokun. Kodu biz otomatik alacağız.",
+            "Otomatik bağlanıyor… Ayarlar açılıp eşleştirme kendiliğinden yapılacak. Ekrana dokunma.",
         )
+        openWirelessDebugScreen() // servis buradan devralıp tıklar + okur
+    }
+
+    /** Kablosuz-debug ekranını aç (service oradan tıklamaları sürdürür). */
+    private fun openWirelessDebugScreen() {
+        val candidates = listOf(
+            Intent("android.settings.ADB_WIRELESS_SETTINGS"),
+            Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),
+        )
+        for (intent in candidates) {
+            val ok = runCatching {
+                app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }.isSuccess
+            if (ok) return
+        }
     }
 
     /** AccessibilityService okuyunca otomatik çağrılır (veya manuel fallback). */
@@ -58,9 +74,16 @@ class PairingViewModel(
                 _state.value = PairingUiState(PairingStep.ERROR, "Eşleştirme başarısız — tekrar dene.")
                 return@launch
             }
-            Logger.i(LogTag.SHIZUKU, "pair ok → autoConnect")
+            Logger.i(LogTag.SHIZUKU, "pair ok → connect")
             _state.value = PairingUiState(PairingStep.CONNECTING, "Bağlanıyor…")
-            val connected = adb.autoConnectWireless(app, timeoutMs = 15_000)
+            // HyperOS mDNS keşfi çalışmıyor → ekrandan okunan connect portunu kullan; yoksa mDNS fallback
+            val connectPort = PairingAutoBridge.connectPort
+            val connected = if (connectPort != null) {
+                Logger.i(LogTag.SHIZUKU, "connect portu ile bağlanılıyor: $connectPort")
+                adb.connectWireless(connectPort)
+            } else {
+                adb.autoConnectWireless(app, timeoutMs = 15_000)
+            }
             _state.value = if (connected) {
                 PairingUiState(PairingStep.DONE, "Bağlandı — koruma hazır.")
             } else {

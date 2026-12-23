@@ -69,14 +69,29 @@ class EmbeddedAdbManager private constructor(
                 .also { refreshAvailability() }
         }
 
-    /** Bir shell komutu çalıştır, birleşik çıktıyı döndür. */
+    /**
+     * Bir shell komutu çalıştır, birleşik çıktıyı döndür.
+     * Not: libadb AdbStream komut bitince "Stream closed" IOException atar — bu EOF demektir,
+     * o ana kadar okunan çıktı geçerlidir (hata değil).
+     */
     suspend fun exec(command: String): String? = withContext(Dispatchers.IO) {
         if (!connected()) return@withContext null
         runCatching {
             val stream: AdbStream = openStream("shell:$command")
-            val output = stream.openInputStream().bufferedReader().use { it.readText() }
-            stream.close()
-            output.trim()
+            val out = StringBuilder()
+            val input = stream.openInputStream()
+            val buffer = ByteArray(BUFFER_SIZE)
+            try {
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    out.append(String(buffer, 0, n))
+                }
+            } catch (_: java.io.IOException) {
+                // "Stream closed" = komut tamamlandı; okunan çıktı geçerli
+            }
+            runCatching { stream.close() }
+            out.toString().trim()
         }.onFailure { Logger.e(LogTag.COMMAND, "adb exec hatası: $command", it) }
             .getOrNull()
     }
@@ -87,6 +102,8 @@ class EmbeddedAdbManager private constructor(
     }
 
     companion object {
+        private const val BUFFER_SIZE = 4096
+
         @Volatile
         private var instance: EmbeddedAdbManager? = null
 
