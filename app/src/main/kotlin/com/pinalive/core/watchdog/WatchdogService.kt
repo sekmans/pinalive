@@ -59,7 +59,7 @@ class WatchdogService : Service() {
 
         // Shizuku durumunu izle → bildirimi güncelle
         scope.launch {
-            app.shizukuManager.isAvailable.collectLatest { alive ->
+            app.embeddedAdb.isAvailable.collectLatest { alive ->
                 val count = runCatching { repo.count() }.getOrDefault(0)
                 startAsForeground(alive, count)
                 if (!alive) {

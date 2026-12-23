@@ -28,7 +28,7 @@ class BootReceiver : BroadcastReceiver() {
         Logger.i(LogTag.WATCHDOG, "boot/replace alındı — watchdog başlatılıyor")
         val app = context.applicationContext as PinAliveApp
 
-        if (app.shizukuManager.hasPermission()) {
+        if (app.embeddedAdb.connected()) {
             // Shizuku root-başlatılmış ya da hayatta → watchdog devam
             WatchdogService.start(context)
             WatchdogWorker.enqueue(context)

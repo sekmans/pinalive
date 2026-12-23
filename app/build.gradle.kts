@@ -119,7 +119,12 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
-    // Ayrıcalıklı erişim
+    // Ayrıcalıklı erişim — embedded ADB (birincil) + Shizuku (fallback)
+    implementation(libs.libadb.android)
+    implementation(libs.sun.security.android)
+    implementation(libs.conscrypt.android)
+    implementation(libs.hiddenapibypass)
+    implementation(libs.bouncycastle.pkix) // bcprov libadb'den transitive (jdk15to18:1.81)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
 

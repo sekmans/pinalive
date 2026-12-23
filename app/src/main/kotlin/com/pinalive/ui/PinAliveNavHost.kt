@@ -33,7 +33,7 @@ fun PinAliveNavHost(
     onRequestShizukuPermission: () -> Unit,
 ) {
     val navController = rememberNavController()
-    val shizukuAlive by app.shizukuManager.isAvailable.collectAsStateWithLifecycle(initialValue = false)
+    val shizukuAlive by app.privilegedAvailable.collectAsStateWithLifecycle(initialValue = false)
 
     NavHost(navController, startDestination = Routes.DASHBOARD) {
         composable(Routes.DASHBOARD) {

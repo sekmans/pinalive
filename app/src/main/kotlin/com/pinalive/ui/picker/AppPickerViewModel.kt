@@ -51,7 +51,7 @@ class AppPickerViewModel(
                 apps = apps,
                 protectedPackages = protectedPkgs,
                 atRiskCount = inventory.atRiskCount(apps),
-                shizukuAlive = app.shizukuManager.isAvailable.value,
+                shizukuAlive = app.embeddedAdb.connected(),
                 loading = false,
             )
         }
@@ -61,7 +61,7 @@ class AppPickerViewModel(
      * Korumaya al. Shizuku yoksa [onNeedsShizuku]; ücretsiz sınır dolduysa [onNeedsPro].
      */
     fun protect(target: InstalledApp, onNeedsShizuku: () -> Unit, onNeedsPro: () -> Unit = {}) {
-        if (!app.shizukuManager.hasPermission()) {
+        if (!app.embeddedAdb.connected()) {
             onNeedsShizuku()
             return
         }
@@ -90,7 +90,7 @@ class AppPickerViewModel(
         onNeedsShizuku: () -> Unit,
         onNeedsPro: () -> Unit = {},
     ) {
-        if (!app.shizukuManager.hasPermission()) {
+        if (!app.embeddedAdb.connected()) {
             onNeedsShizuku()
             return
         }

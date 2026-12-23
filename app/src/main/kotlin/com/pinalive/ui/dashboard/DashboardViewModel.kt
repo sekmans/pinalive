@@ -88,7 +88,7 @@ class DashboardViewModel(
                 return DashboardViewModel(
                     gateway = app.privilegedGateway,
                     repo = repo,
-                    shizukuAvailable = app.shizukuManager.isAvailable,
+                    shizukuAvailable = app.embeddedAdb.isAvailable,
                     now = System::currentTimeMillis,
                 ) as T
             }
