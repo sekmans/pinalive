@@ -123,20 +123,28 @@ class AppPickerViewModel(
         _progress.value = ApplyProgress(active = true, total = targets.size)
         var protectedSet = _state.value.protectedPackages
         var success = 0
-        for (target in targets) {
-            _progress.value = _progress.value.copy(currentLabel = target.label)
-            val before = gateway.readStandbyBucket(target.packageName)
-            repo.add(target.packageName, target.label, now(), firstBucketCode = before.code)
-            val result = gateway.protect(target.packageName)
-            repo.markHealthy(target.packageName, now())
-            protectedSet = protectedSet + target.packageName
-            if (result.isSuccess) success++
-            _progress.value = _progress.value.copy(done = _progress.value.done + 1)
-            delay(MIN_STEP_MS) // her adım görünür olsun ("çalışıyor" hissi)
+        try {
+            for (target in targets) {
+                // Bağlantı ortada koparsa takılma — kalanları geç, kullanıcıyı bekletme
+                if (!app.embeddedAdb.connected()) break
+                _progress.value = _progress.value.copy(currentLabel = target.label)
+                runCatching {
+                    val before = gateway.readStandbyBucket(target.packageName)
+                    repo.add(target.packageName, target.label, now(), firstBucketCode = before.code)
+                    val result = gateway.protect(target.packageName)
+                    repo.markHealthy(target.packageName, now())
+                    protectedSet = protectedSet + target.packageName
+                    if (result.isSuccess) success++
+                }
+                _progress.value = _progress.value.copy(done = _progress.value.done + 1)
+                delay(MIN_STEP_MS) // her adım görünür olsun ("çalışıyor" hissi)
+            }
+            WatchdogService.start(app)
+            _state.value = _state.value.copy(protectedPackages = protectedSet)
+        } finally {
+            // Ne olursa olsun progress tamamlanır — kullanıcı asla "uygulanıyor"da takılmaz
+            _progress.value = _progress.value.copy(finished = true, successCount = success)
         }
-        WatchdogService.start(app)
-        _state.value = _state.value.copy(protectedPackages = protectedSet)
-        _progress.value = _progress.value.copy(finished = true, successCount = success)
     }
 
     companion object {

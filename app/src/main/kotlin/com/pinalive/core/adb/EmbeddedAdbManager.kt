@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.security.PrivateKey
 import java.security.cert.Certificate
 
@@ -76,24 +77,27 @@ class EmbeddedAdbManager private constructor(
      */
     suspend fun exec(command: String): String? = withContext(Dispatchers.IO) {
         if (!connected()) return@withContext null
-        runCatching {
-            val stream: AdbStream = openStream("shell:$command")
-            val out = StringBuilder()
-            val input = stream.openInputStream()
-            val buffer = ByteArray(BUFFER_SIZE)
-            try {
-                while (true) {
-                    val n = input.read(buffer)
-                    if (n < 0) break
-                    out.append(String(buffer, 0, n))
+        // Bağlantı sessizce koparsa read() sonsuza bloke olabilir → her komuta katı zaman sınırı.
+        withTimeoutOrNull(EXEC_TIMEOUT_MS) {
+            runCatching {
+                val stream: AdbStream = openStream("shell:$command")
+                val out = StringBuilder()
+                val input = stream.openInputStream()
+                val buffer = ByteArray(BUFFER_SIZE)
+                try {
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        out.append(String(buffer, 0, n))
+                    }
+                } catch (_: java.io.IOException) {
+                    // "Stream closed" = komut tamamlandı; okunan çıktı geçerli
                 }
-            } catch (_: java.io.IOException) {
-                // "Stream closed" = komut tamamlandı; okunan çıktı geçerli
-            }
-            runCatching { stream.close() }
-            out.toString().trim()
-        }.onFailure { Logger.e(LogTag.COMMAND, "adb exec hatası: $command", it) }
-            .getOrNull()
+                runCatching { stream.close() }
+                out.toString().trim()
+            }.onFailure { Logger.e(LogTag.COMMAND, "adb exec hatası: $command", it) }
+                .getOrNull()
+        }
     }
 
     fun closeConnection() {
@@ -103,6 +107,7 @@ class EmbeddedAdbManager private constructor(
 
     companion object {
         private const val BUFFER_SIZE = 4096
+        private const val EXEC_TIMEOUT_MS = 6_000L // komut başına katı sınır (takılmayı önler)
 
         @Volatile
         private var instance: EmbeddedAdbManager? = null
