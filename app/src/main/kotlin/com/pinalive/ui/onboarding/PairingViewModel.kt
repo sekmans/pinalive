@@ -32,27 +32,39 @@ class PairingViewModel(
     private val _state = MutableStateFlow(PairingUiState())
     val state: StateFlow<PairingUiState> = _state.asStateFlow()
 
-    fun pairAndConnect(pairingPort: String, code: String) {
-        val port = pairingPort.trim().toIntOrNull()
+    /**
+     * @param pairingPort eşleştirme dialog'undaki port
+     * @param code eşleştirme dialog'undaki 6 haneli kod
+     * @param connectPort kablosuz-debug ANA ekranındaki "IP adresi ve port"un portu (bağlantı için).
+     *   Boşsa mDNS ile otomatik denenir (stok Android'de çalışır; HyperOS'ta port girilmeli).
+     */
+    fun pairAndConnect(pairingPort: String, code: String, connectPort: String) {
+        val pPort = pairingPort.trim().toIntOrNull()
         val trimmedCode = code.trim()
-        if (port == null || trimmedCode.length < 6) {
-            _state.value = PairingUiState(PairingStep.PAIRING, "Port ve 6 haneli kodu gir.")
+        val cPort = connectPort.trim().toIntOrNull()
+        if (pPort == null || trimmedCode.length < 6) {
+            _state.value = PairingUiState(PairingStep.PAIRING, "Eşleştirme portunu ve 6 haneli kodu gir.")
             return
         }
         _state.value = PairingUiState(PairingStep.PAIRING, "Eşleştiriliyor…")
         viewModelScope.launch {
-            val paired = adb.pairWireless(port, trimmedCode)
+            val paired = adb.pairWireless(pPort, trimmedCode)
             if (!paired) {
                 _state.value = PairingUiState(PairingStep.ERROR, "Eşleştirme başarısız — kodu ve portu kontrol et.")
                 return@launch
             }
-            Logger.i(LogTag.SHIZUKU, "pair ok → autoConnect")
+            Logger.i(LogTag.SHIZUKU, "pair ok → connect (port=$cPort)")
             _state.value = PairingUiState(PairingStep.CONNECTING, "Bağlanıyor…")
-            val connected = adb.autoConnectWireless(app, timeoutMs = 20_000)
+            // HyperOS'ta mDNS keşfi çalışmıyor → bağlantı portu verildiyse onunla bağlan
+            val connected = if (cPort != null) {
+                adb.connectWireless(cPort)
+            } else {
+                adb.autoConnectWireless(app, timeoutMs = 20_000)
+            }
             _state.value = if (connected) {
                 PairingUiState(PairingStep.DONE, "Bağlandı — koruma hazır.")
             } else {
-                PairingUiState(PairingStep.ERROR, "Eşleşti ama bağlanılamadı. Kablosuz hata ayıklama açık mı?")
+                PairingUiState(PairingStep.ERROR, "Eşleşti ama bağlanılamadı. Bağlantı portunu kontrol et.")
             }
         }
     }

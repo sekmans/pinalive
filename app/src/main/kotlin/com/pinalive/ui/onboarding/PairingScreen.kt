@@ -35,6 +35,7 @@ fun PairingScreen(viewModel: PairingViewModel, onDone: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val colors = LocalPinColors.current
     val context = LocalContext.current
+    var connectPort by remember { mutableStateOf("") }
     var port by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
 
@@ -66,11 +67,17 @@ fun PairingScreen(viewModel: PairingViewModel, onDone: () -> Unit) {
                     runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
                 }) { Text("Ayarları aç") }
 
-                Step(2, "Eşleştirme ekranını aç", "\"Eşleştirme koduyla cihaz eşleştir\"e dokun. Çıkan kodu ve portu aşağıya gir.")
+                Step(2, "Bağlantı portunu gir", "Kablosuz hata ayıklama ekranının üstündeki \"IP adresi ve port\"taki portu gir (:'den sonraki sayı).")
+                OutlinedTextField(
+                    value = connectPort, onValueChange = { connectPort = it.filter { c -> c.isDigit() } },
+                    label = { Text("Bağlantı portu (üstteki)") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
 
+                Step(3, "Eşleştir ve kodu gir", "\"Eşleştirme koduyla cihaz eşleştir\"e dokun; çıkan kodu ve portu gir.")
                 OutlinedTextField(
                     value = port, onValueChange = { port = it.filter { c -> c.isDigit() } },
-                    label = { Text("Port (ör. 37521)") },
+                    label = { Text("Eşleştirme portu") },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -87,7 +94,7 @@ fun PairingScreen(viewModel: PairingViewModel, onDone: () -> Unit) {
                 val busy = state.step == PairingStep.PAIRING || state.step == PairingStep.CONNECTING
                 PinPrimaryButton(
                     if (busy) "Bağlanıyor…" else "Eşleştir ve bağlan",
-                    onClick = { viewModel.pairAndConnect(port, code) },
+                    onClick = { viewModel.pairAndConnect(port, code, connectPort) },
                 )
             }
         }
