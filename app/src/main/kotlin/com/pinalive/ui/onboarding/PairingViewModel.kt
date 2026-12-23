@@ -1,15 +1,10 @@
 package com.pinalive.ui.onboarding
 
-import android.content.Intent
-import android.provider.Settings
-import android.text.TextUtils
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.pinalive.PinAliveApp
-import com.pinalive.core.adb.AdbPairingAccessibilityService
 import com.pinalive.core.adb.EmbeddedAdbManager
-import com.pinalive.core.adb.PairingAutoBridge
 import com.pinalive.core.log.LogTag
 import com.pinalive.core.log.Logger
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,7 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-enum class PairingStep { INTRO, NEED_ACCESSIBILITY, WAITING_FOR_CODE, PAIRING, CONNECTING, DONE, ERROR }
+enum class PairingStep { INTRO, PAIRING, CONNECTING, DONE, ERROR }
 
 data class PairingUiState(
     val step: PairingStep = PairingStep.INTRO,
@@ -25,9 +20,9 @@ data class PairingUiState(
 )
 
 /**
- * Embedded-ADB eşleştirme — OTOMATİK. Kullanıcı kod yazmaz: erişilebilirlik izni verince
- * (bir kez), "Eşleştirme koduyla eşleştir" dialog'u açılınca kod+port ekrandan otomatik
- * okunur (SMS-autofill benzeri) → app kendiliğinden eşleşir + bağlanır.
+ * Embedded-ADB eşleştirme — manuel, güvenli, uyarısız. Kullanıcı kablosuz-debug'da çıkan
+ * eşleştirme kodunu + portunu girer; app kendi içinden eşleşir ve bağlanır. Erişilebilirlik
+ * izni YOK (Android'in korkutucu uyarısı + Play policy riski olmadan).
  */
 class PairingViewModel(
     private val app: PinAliveApp,
@@ -37,53 +32,23 @@ class PairingViewModel(
     private val _state = MutableStateFlow(PairingUiState())
     val state: StateFlow<PairingUiState> = _state.asStateFlow()
 
-    /** "Otomatik bağlan" — erişilebilirlik yoksa izin iste; varsa dinlemeye geç. */
-    fun startAuto() {
-        if (!isAccessibilityEnabled()) {
-            _state.value = PairingUiState(PairingStep.NEED_ACCESSIBILITY)
+    fun pairAndConnect(pairingPort: String, code: String) {
+        val port = pairingPort.trim().toIntOrNull()
+        val trimmedCode = code.trim()
+        if (port == null || trimmedCode.length < 6) {
+            _state.value = PairingUiState(PairingStep.PAIRING, "Port ve 6 haneli kodu gir.")
             return
         }
-        PairingAutoBridge.arm { port, code -> pairAndConnect(port, code) }
-        _state.value = PairingUiState(
-            PairingStep.WAITING_FOR_CODE,
-            "Otomatik bağlanıyor… Ayarlar açılıp eşleştirme kendiliğinden yapılacak. Ekrana dokunma.",
-        )
-        openWirelessDebugScreen() // servis buradan devralıp tıklar + okur
-    }
-
-    /** Kablosuz-debug ekranını aç (service oradan tıklamaları sürdürür). */
-    private fun openWirelessDebugScreen() {
-        val candidates = listOf(
-            Intent("android.settings.ADB_WIRELESS_SETTINGS"),
-            Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),
-        )
-        for (intent in candidates) {
-            val ok = runCatching {
-                app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }.isSuccess
-            if (ok) return
-        }
-    }
-
-    /** AccessibilityService okuyunca otomatik çağrılır (veya manuel fallback). */
-    fun pairAndConnect(port: Int, code: String) {
         _state.value = PairingUiState(PairingStep.PAIRING, "Eşleştiriliyor…")
         viewModelScope.launch {
-            val paired = adb.pairWireless(port, code)
+            val paired = adb.pairWireless(port, trimmedCode)
             if (!paired) {
-                _state.value = PairingUiState(PairingStep.ERROR, "Eşleştirme başarısız — tekrar dene.")
+                _state.value = PairingUiState(PairingStep.ERROR, "Eşleştirme başarısız — kodu ve portu kontrol et.")
                 return@launch
             }
-            Logger.i(LogTag.SHIZUKU, "pair ok → connect")
+            Logger.i(LogTag.SHIZUKU, "pair ok → autoConnect")
             _state.value = PairingUiState(PairingStep.CONNECTING, "Bağlanıyor…")
-            // HyperOS mDNS keşfi çalışmıyor → ekrandan okunan connect portunu kullan; yoksa mDNS fallback
-            val connectPort = PairingAutoBridge.connectPort
-            val connected = if (connectPort != null) {
-                Logger.i(LogTag.SHIZUKU, "connect portu ile bağlanılıyor: $connectPort")
-                adb.connectWireless(connectPort)
-            } else {
-                adb.autoConnectWireless(app, timeoutMs = 15_000)
-            }
+            val connected = adb.autoConnectWireless(app, timeoutMs = 20_000)
             _state.value = if (connected) {
                 PairingUiState(PairingStep.DONE, "Bağlandı — koruma hazır.")
             } else {
@@ -92,6 +57,7 @@ class PairingViewModel(
         }
     }
 
+    /** Uygulama tekrar açıldığında zaten bağlı mı diye dener (pairing kalıcı). */
     fun tryReconnect() {
         if (adb.connected()) {
             _state.value = PairingUiState(PairingStep.DONE)
@@ -102,26 +68,6 @@ class PairingViewModel(
                 _state.value = PairingUiState(PairingStep.DONE)
             }
         }
-    }
-
-    fun accessibilitySettingsIntent() = Settings.ACTION_ACCESSIBILITY_SETTINGS
-
-    private fun isAccessibilityEnabled(): Boolean {
-        val expected = "${app.packageName}/${AdbPairingAccessibilityService::class.java.name}"
-        val enabled = Settings.Secure.getString(
-            app.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-        ) ?: return false
-        val splitter = TextUtils.SimpleStringSplitter(':')
-        splitter.setString(enabled)
-        while (splitter.hasNext()) {
-            if (splitter.next().equals(expected, ignoreCase = true)) return true
-        }
-        return false
-    }
-
-    override fun onCleared() {
-        PairingAutoBridge.disarm()
-        super.onCleared()
     }
 
     companion object {
